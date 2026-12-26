@@ -41,8 +41,24 @@ st.markdown("""
 <style>
 
 /* Global */
-#MainMenu, footer, header {
+#MainMenu, footer {
     visibility: hidden;
+}
+
+/* Keep the header so the sidebar can be reopened */
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+
+[data-testid="stToolbarActions"],
+[data-testid="stAppDeployButton"],
+[data-testid="stDecoration"] {
+    display: none;
+}
+
+[data-testid="stExpandSidebarButton"] *,
+[data-testid="stSidebarCollapsedControl"] * {
+    color: #172033;
 }
 
 .stApp {
