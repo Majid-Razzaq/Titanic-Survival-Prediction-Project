@@ -2,11 +2,21 @@
 # Titanic Survival Prediction
 
 ## Project Overview
+
 This project uses Python and Machine Learning to analyze Titanic passenger data and predict passenger survival.
 
-It includes Exploratory Data Analysis (EDA), data preprocessing, feature selection, Random Forest classification, model evaluation and an interactive Streamlit application.
+It includes Exploratory Data Analysis (EDA), data preprocessing, feature selection, Random Forest classification, model evaluation, and an interactive Streamlit application.
+
+## Academic Information
+
+- **University:** SZABIST
+- **Faculty:** Dr. Ali Orangzed
+- **Student Name:** Abdul Majid
+- **Course:** Data Science
+- **Project Type:** Practical Project Assignment
 
 ## Technologies Used
+
 - Python
 - Pandas
 - NumPy
@@ -17,15 +27,21 @@ It includes Exploratory Data Analysis (EDA), data preprocessing, feature selecti
 
 ## Project Structure
 
-Titanic-Survival-Prediction/
-- app.py
-- requirements.txt
-- README.md
-- data/
-  - titanic.csv
-- screenshots/
+```text
+Titanic-Survival-Prediction-Project/
+│
+├── app.py
+├── requirements.txt
+├── README.md
+│
+├── data/
+│   └── titanic.csv
+│
+└── screenshots/
+```
 
 ## Features
+
 - Dataset exploration and statistical analysis
 - Missing value handling
 - Duplicate record removal
@@ -35,44 +51,76 @@ Titanic-Survival-Prediction/
 - Random Forest classification
 - Accuracy, Precision, Recall and F1-score
 - Confusion Matrix
-- Interactive survival prediction
+- Interactive passenger survival prediction
+- Data visualization and analytics dashboard
 
 ## Installation
 
-Clone the repository:
+### 1. Clone the Repository
 
-git clone YOUR_GITHUB_REPOSITORY_URL
+```bash
+git clone https://github.com/Majid-Razzaq/Titanic-Survival-Prediction-Project.git
+```
 
-Navigate to the project:
+### 2. Navigate to the Project Directory
 
-cd Titanic-Survival-Prediction
+```bash
+cd Titanic-Survival-Prediction-Project
+```
 
-Install dependencies:
+### 3. Install Dependencies
 
+```bash
 pip install -r requirements.txt
+```
 
-Run the application:
+### 4. Run the Application
 
+```bash
 streamlit run app.py
+```
 
 ## Dataset
-Titanic passenger dataset containing passenger information and survival outcomes.
 
-Dataset source:
+The project uses the Titanic passenger dataset, containing passenger information and survival outcomes.
+
+**Dataset Source:**
+
 https://raw.githubusercontent.com/mwaskom/seaborn-data/master/titanic.csv
 
 ## Machine Learning
+
 Random Forest Classifier is used for passenger survival prediction.
 
-The dataset is divided into 80% training data and 20% testing data.
+The dataset is divided into:
+
+- 80% Training Data
+- 20% Testing Data
+
+Model performance is evaluated using:
+
+- Accuracy
+- Precision
+- Recall
+- F1-Score
+- Confusion Matrix
+
+Feature selection is performed using SelectFromModel.
 
 ## Application Deployment
+
 The application is deployed using Streamlit Community Cloud.
 
-Live Application:
-ADD_YOUR_STREAMLIT_URL_HERE
+**Live Application:**
+
+https://titanic-survival-data.streamlit.app/
 
 ## Author
-Abdul Majid
 
-SZABIST University - Gharo Campus
+**Abdul Majid**
+
+**University:** SZABIST  
+**Faculty:** Dr. Ali Orangzed  
+**Course:** Data Science
+
+---
