@@ -41,7 +41,7 @@ Titanic-Survival-Prediction/
 
 Clone the repository:
 
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Majid-Razzaq/Titanic-Survival-Prediction-Project
 
 Navigate to the project:
 
@@ -70,7 +70,7 @@ The dataset is divided into 80% training data and 20% testing data.
 The application is deployed using Streamlit Community Cloud.
 
 Live Application:
-ADD_YOUR_STREAMLIT_URL_HERE
+https://titanic-survival-data.streamlit.app/
 
 ## Author
 Abdul Majid
