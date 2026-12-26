@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -315,15 +314,22 @@ FEATURES = [
     "sibsp",
     "parch",
     "fare",
-    "embarked"
+    "embarked",
+    "family_size",
+    "is_alone"
 ]
 
 NUMERIC_FEATURES = [
-    "pclass",
     "age",
     "sibsp",
     "parch",
-    "fare"
+    "fare",
+    "family_size"
+]
+
+ORDINAL_FEATURES = [
+    "pclass",
+    "is_alone"
 ]
 
 CATEGORICAL_FEATURES = [
@@ -339,10 +345,15 @@ def load_dataset():
 
     data = pd.read_csv("data/titanic.csv")
 
+    data.columns = data.columns.str.lower()
+
     original_count = len(data)
     duplicates = int(data.duplicated().sum())
 
     data = data.drop_duplicates().copy()
+
+    data["family_size"] = data["sibsp"] + data["parch"] + 1
+    data["is_alone"] = (data["family_size"] == 1).astype(int)
 
     data = data[FEATURES + [TARGET]].copy()
 
@@ -372,30 +383,31 @@ def train_model(data):
 
     categorical_pipeline = Pipeline([
         ("imputer", SimpleImputer(strategy="most_frequent")),
-        ("encoder", OneHotEncoder(handle_unknown="ignore"))
+        ("encoder", OneHotEncoder(
+            drop="if_binary",
+            handle_unknown="ignore"
+        ))
     ])
 
     preprocessor = ColumnTransformer([
         ("numerical", numerical_pipeline, NUMERIC_FEATURES),
+        ("ordinal", "passthrough", ORDINAL_FEATURES),
         ("categorical", categorical_pipeline, CATEGORICAL_FEATURES)
     ])
 
     selector = SelectFromModel(
         RandomForestClassifier(
-            n_estimators=100,
-            random_state=42,
-            class_weight="balanced"
+            n_estimators=200,
+            random_state=42
         ),
         threshold="median"
     )
 
     classifier = RandomForestClassifier(
         n_estimators=200,
-        max_depth=8,
-        min_samples_split=5,
-        min_samples_leaf=2,
-        random_state=42,
-        class_weight="balanced"
+        max_depth=None,
+        min_samples_leaf=3,
+        random_state=42
     )
 
     model = Pipeline([
@@ -434,16 +446,15 @@ def train_model(data):
         "feature_selection"
     ].get_support()
 
-    selected_names = transformed_names[selected_mask]
-
-    feature_importances = model.named_steps[
-        "classifier"
-    ].feature_importances_
+    selector_model = model.named_steps["feature_selection"]
 
     importance_df = pd.DataFrame({
-        "Feature": selected_names,
-        "Importance": feature_importances
+        "Feature": [name.split("__")[1] for name in transformed_names],
+        "Importance": selector_model.estimator_.feature_importances_,
+        "Selected": selected_mask
     }).sort_values("Importance", ascending=False)
+
+    selection_threshold = selector_model.threshold_
 
     return (
         model,
@@ -454,7 +465,8 @@ def train_model(data):
         metrics,
         matrix,
         report,
-        importance_df
+        importance_df,
+        selection_threshold
     )
 
 
@@ -475,7 +487,8 @@ try:
         metrics,
         matrix,
         report,
-        importance_df
+        importance_df,
+        selection_threshold
     ) = train_model(df)
 
 except FileNotFoundError:
@@ -830,11 +843,12 @@ elif selected_page == "Exploratory Analysis":
         "Understand passenger demographics, ticket fares and survival patterns."
     )
 
-    tab1, tab2, tab3, tab4 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
         "Age Distribution",
         "Fare Distribution",
         "Gender Analysis",
-        "Class Analysis"
+        "Class Analysis",
+        "Family Size"
     ])
 
     with tab1:
@@ -853,6 +867,30 @@ elif selected_page == "Exploratory Analysis":
         )
 
         ax.set_title("Distribution of Passenger Ages")
+        ax.set_xlabel("Age in Years")
+        ax.set_ylabel("Number of Passengers")
+
+        style_chart(ax)
+
+        st.pyplot(fig, use_container_width=True)
+        plt.close(fig)
+
+        fig, ax = plt.subplots(figsize=(11, 4.5))
+
+        sns.histplot(
+            data=df.assign(
+                Outcome=df["survived"].map({0: "Not Survived", 1: "Survived"})
+            ),
+            x="age",
+            hue="Outcome",
+            hue_order=["Not Survived", "Survived"],
+            palette=["#94A3B8", "#2563EB"],
+            bins=30,
+            element="step",
+            ax=ax
+        )
+
+        ax.set_title("Age Distribution by Outcome")
         ax.set_xlabel("Age in Years")
         ax.set_ylabel("Number of Passengers")
 
@@ -908,6 +946,25 @@ elif selected_page == "Exploratory Analysis":
         ax.set_title("Distribution of Passenger Ticket Fares")
         ax.set_xlabel("Fare")
         ax.set_ylabel("Number of Passengers")
+
+        style_chart(ax)
+
+        st.pyplot(fig, use_container_width=True)
+        plt.close(fig)
+
+        fig, ax = plt.subplots(figsize=(11, 4.5))
+
+        sns.boxplot(
+            data=df,
+            x="pclass",
+            y="fare",
+            color="#8FC1B2",
+            ax=ax
+        )
+
+        ax.set_title("Ticket Fare by Passenger Class")
+        ax.set_xlabel("Passenger Class")
+        ax.set_ylabel("Fare")
 
         style_chart(ax)
 
@@ -1071,6 +1128,71 @@ elif selected_page == "Exploratory Analysis":
             hide_index=True
         )
 
+        section_title("Survival Rate by Gender and Class")
+
+        combined = (
+            df.groupby(["pclass", "sex"])["survived"].mean() * 100
+        ).unstack()
+
+        combined.index = ["First Class", "Second Class", "Third Class"]
+        combined.columns = combined.columns.str.title()
+
+        fig, ax = plt.subplots(figsize=(9, 4.5))
+
+        combined.plot(
+            kind="bar",
+            color=["#7C9CCB", "#D28AA2"],
+            rot=0,
+            ax=ax
+        )
+
+        for container in ax.containers:
+            ax.bar_label(container, fmt="%.1f%%", padding=2, fontsize=9)
+
+        ax.set_ylim(0, 110)
+        ax.set_xlabel("")
+        ax.set_ylabel("Survival Rate (%)")
+        ax.set_title("Survival Rate (%) by Gender and Class")
+        ax.legend(title="Gender", frameon=False)
+
+        style_chart(ax)
+
+        st.pyplot(fig, use_container_width=True)
+        plt.close(fig)
+
+    with tab5:
+
+        section_title("Survival Analysis by Family Size")
+
+        family_data = df.groupby("family_size")["survived"].mean() * 100
+
+        fig, ax = plt.subplots(figsize=(11, 4.5))
+
+        bars = ax.bar(
+            family_data.index.astype(str),
+            family_data.values,
+            color="#3268AE",
+            width=0.6
+        )
+
+        ax.bar_label(bars, fmt="%.1f%%", padding=2, fontsize=9)
+
+        ax.set_ylim(0, 100)
+        ax.set_xlabel("Family Size")
+        ax.set_ylabel("Survival Rate (%)")
+        ax.set_title("Survival Rate by Family Size")
+
+        style_chart(ax)
+
+        st.pyplot(fig, use_container_width=True)
+        plt.close(fig)
+
+        insight(
+            "Passengers in families of 2 to 4 survived more often than "
+            "those travelling alone. Larger families did poorly, although "
+            "those groups are small."
+        )
+
 
 # =========================================================
 # 9. MODEL PERFORMANCE PAGE
@@ -1182,7 +1304,7 @@ elif selected_page == "Model Performance":
 
     fig, ax = plt.subplots(figsize=(10, 5))
 
-    importance_plot = importance_df.head(10).sort_values(
+    importance_plot = importance_df.sort_values(
         "Importance",
         ascending=True
     )
@@ -1190,11 +1312,19 @@ elif selected_page == "Model Performance":
     ax.barh(
         importance_plot["Feature"],
         importance_plot["Importance"],
-        color="#3974B9"
+        color=np.where(importance_plot["Selected"], "#3974B9", "#CBD5E1")
+    )
+
+    ax.axvline(
+        selection_threshold,
+        color="#DC2626",
+        linestyle="--",
+        label="Median threshold"
     )
 
     ax.set_xlabel("Importance Score")
-    ax.set_title("Top Selected Features")
+    ax.set_title("Feature Importance Used for Selection")
+    ax.legend(frameon=False)
 
     style_chart(ax)
 
@@ -1202,9 +1332,9 @@ elif selected_page == "Model Performance":
     plt.close(fig)
 
     insight(
-        "Feature importance indicates which selected input variables "
-        "contribute most to the Random Forest predictions. It describes "
-        "model-based importance, not proof of causation."
+        "Blue features are at or above the median importance and were "
+        "kept; grey features were removed. This describes model-based "
+        "importance, not proof of causation."
     )
 
     section_title("Classification Report")
@@ -1223,7 +1353,6 @@ elif selected_page == "Model Performance":
             "Algorithm",
             "Number of Estimators",
             "Maximum Depth",
-            "Minimum Samples Split",
             "Minimum Samples Leaf",
             "Training Data",
             "Testing Data",
@@ -1231,13 +1360,12 @@ elif selected_page == "Model Performance":
         ],
         "Value": [
             "Random Forest Classifier",
-            200,
-            8,
-            5,
-            2,
+            "200",
+            "None",
+            "3",
             "80%",
             "20%",
-            42
+            "42"
         ]
     })
 
@@ -1352,7 +1480,9 @@ elif selected_page == "Survival Prediction":
             "sibsp": siblings,
             "parch": parents,
             "fare": fare,
-            "embarked": embarked
+            "embarked": embarked,
+            "family_size": siblings + parents + 1,
+            "is_alone": int(siblings + parents == 0)
         }])
 
         prediction = model.predict(passenger)[0]
@@ -1402,7 +1532,9 @@ elif selected_page == "Survival Prediction":
                 "sibsp": "Siblings / Spouses",
                 "parch": "Parents / Children",
                 "fare": "Fare",
-                "embarked": "Embarkation"
+                "embarked": "Embarkation",
+                "family_size": "Family Size",
+                "is_alone": "Is Alone"
             }),
             use_container_width=True,
             hide_index=True
